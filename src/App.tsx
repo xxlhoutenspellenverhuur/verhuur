@@ -19,6 +19,12 @@ import {
   whatsappUrl,
   type PhotoAsset,
 } from './data/games';
+import {
+  DateRangeCalendar,
+  diffDaysIso,
+  formatDutchDate,
+  formatRentalDuration,
+} from './components/DateRangeCalendar';
 
 const NAV_LINKS = [
   { href: '#spellen', label: 'Onze spellen' },
@@ -170,18 +176,27 @@ function RequestForm({
 }) {
   const startedAt = useRef(Date.now());
   const submittingRef = useRef(false);
+  const successRef = useRef<HTMLDivElement>(null);
 
   const [form, setForm] = useState({
     name: '',
     email: '',
     phone: '',
-    date: '',
+    startDate: '',
+    endDate: '',
     message: '',
     website: '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error' | 'timeout'>('idle');
   const [takingLong, setTakingLong] = useState(false);
+
+  useEffect(() => {
+    if (status === 'done' && successRef.current) {
+      successRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      successRef.current.focus({ preventScroll: true });
+    }
+  }, [status]);
 
   const updateField =
     (key: keyof typeof form) =>
@@ -199,12 +214,27 @@ function RequestForm({
     .map((id) => FORM_GAME_OPTIONS.find((opt) => opt.id === id)?.name ?? id)
     .join(', ');
 
+  const rentalDays =
+    form.startDate && form.endDate ? Math.max(1, diffDaysIso(form.startDate, form.endDate)) : 0;
+  const periodLabel =
+    form.startDate && form.endDate
+      ? `${formatDutchDate(form.startDate)} t/m ${formatDutchDate(form.endDate)}`
+      : '-';
+  const durationLabel =
+    rentalDays > 0
+      ? rentalDays > 1
+        ? `${formatRentalDuration(rentalDays)} (prijs op aanvraag)`
+        : formatRentalDuration(rentalDays)
+      : '-';
+
   const fallbackSummary = [
     `Hoi, ik wil graag spellen aanvragen:`,
     `Naam: ${form.name.trim()}`,
     `E-mail: ${form.email.trim()}`,
     form.phone.trim() ? `Telefoon: ${form.phone.trim()}` : null,
-    `Gewenste datum: ${form.date}`,
+    form.startDate ? `Ophaaldatum: ${formatDutchDate(form.startDate)}` : null,
+    form.endDate ? `Terugbrengdatum: ${formatDutchDate(form.endDate)}` : null,
+    rentalDays > 0 ? `Aantal huurdagen: ${durationLabel}` : null,
     `Spellen: ${selectedNames || '-'}`,
     form.message.trim() ? `Bericht: ${form.message.trim()}` : null,
   ]
@@ -212,7 +242,7 @@ function RequestForm({
     .join('\n');
 
   const fallbackMailto = `mailto:${BUSINESS.email}?subject=${encodeURIComponent(
-    `Nieuwe aanvraag: ${form.name.trim()} (${form.date})`
+    `Nieuwe aanvraag: ${form.name.trim()} (${periodLabel})`
   )}&body=${encodeURIComponent(fallbackSummary)}`;
 
   const fallbackWhatsapp = `${whatsappUrl(BUSINESS.phones[0].wa)}?text=${encodeURIComponent(
@@ -228,12 +258,16 @@ function RequestForm({
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       nextErrors.email = 'Vul een geldig e-mailadres in.';
     }
-    if (!form.date) nextErrors.date = 'Kies een datum.';
+    if (!form.startDate || !form.endDate) {
+      nextErrors.date = 'Kies een ophaal- en terugbrengdag in de kalender.';
+    }
 
     setErrors(nextErrors);
     const firstErr = Object.keys(nextErrors)[0];
     if (firstErr) {
-      document.getElementById(`f-${firstErr}`)?.focus();
+      const target = document.getElementById(`f-${firstErr}`);
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target?.focus({ preventScroll: true });
       return;
     }
 
@@ -252,12 +286,14 @@ function RequestForm({
       }
 
       const formData = new FormData();
-      formData.append('_subject', `Nieuwe aanvraag: ${form.name.trim()} (${form.date})`);
+      formData.append('_subject', `Nieuwe aanvraag: ${form.name.trim()} (${periodLabel})`);
       formData.append('email', form.email.trim());
       formData.append('_gotcha', form.website);
       formData.append('Naam', form.name.trim());
       formData.append('Telefoon', form.phone.trim() || '-');
-      formData.append('Gewenste datum', form.date);
+      formData.append('Ophaaldatum', formatDutchDate(form.startDate));
+      formData.append('Terugbrengdatum', formatDutchDate(form.endDate));
+      formData.append('Aantal huurdagen', durationLabel);
       formData.append('Spellen', selectedNames || '-');
       formData.append('Bericht', form.message.trim() || '-');
 
@@ -292,9 +328,23 @@ function RequestForm({
 
   if (status === 'done') {
     return (
-      <div role="status" className="rounded-md border bg-card p-8 text-center md:p-12">
+      <div
+        ref={successRef}
+        tabIndex={-1}
+        role="status"
+        className="scroll-mt-24 rounded-md border bg-card p-8 text-center outline-none md:p-12"
+      >
         <CheckCircle2 className="mx-auto h-12 w-12 text-primary" />
         <p className="mt-4 font-display text-2xl font-bold">Aanvraag verstuurd!</p>
+        {form.startDate && form.endDate && (
+          <p className="mt-3 text-sm font-medium text-foreground tabular-nums">
+            <span>{periodLabel}</span>
+            <span aria-hidden="true" className="mx-1.5 text-muted-foreground">
+              ·
+            </span>
+            <span className="text-accent">{formatRentalDuration(rentalDays)}</span>
+          </p>
+        )}
         <p className="mt-2 text-muted-foreground">
           Bedankt! We nemen zo snel mogelijk contact met je op. Let op: dit is nog geen
           reservering, we bevestigen de beschikbaarheid persoonlijk.
@@ -344,7 +394,7 @@ function RequestForm({
           {fieldError('email')}
         </div>
 
-        <div>
+        <div className="sm:col-span-2">
           <label htmlFor="f-phone" className={LABEL_CLASS}>
             Telefoonnummer
           </label>
@@ -357,22 +407,29 @@ function RequestForm({
             onChange={updateField('phone')}
           />
         </div>
-
-        <div>
-          <label htmlFor="f-date" className={LABEL_CLASS}>
-            Gewenste datum *
-          </label>
-          <input
-            id="f-date"
-            type="date"
-            className={INPUT_CLASS}
-            value={form.date}
-            onChange={updateField('date')}
-            aria-invalid={Boolean(errors.date)}
-          />
-          {fieldError('date')}
-        </div>
       </div>
+
+      <fieldset className="mt-6">
+        <legend className={LABEL_CLASS}>Huurperiode (ophalen t/m terugbrengen) *</legend>
+        <DateRangeCalendar
+          id="f-date"
+          startDate={form.startDate}
+          endDate={form.endDate}
+          hasError={Boolean(errors.date)}
+          onChange={(nextStart, nextEnd) => {
+            setForm((prev) => ({ ...prev, startDate: nextStart, endDate: nextEnd }));
+            if (nextStart && nextEnd) {
+              setErrors((prev) => {
+                if (!prev.date) return prev;
+                const copy = { ...prev };
+                delete copy.date;
+                return copy;
+              });
+            }
+          }}
+        />
+        {fieldError('date')}
+      </fieldset>
 
       <fieldset className="mt-6">
         <legend className={LABEL_CLASS}>Gewenste spellen</legend>
