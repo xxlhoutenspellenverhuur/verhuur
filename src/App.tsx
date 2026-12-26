@@ -253,18 +253,15 @@ function RequestForm({
 
       const formData = new FormData();
       formData.append('_subject', `Nieuwe aanvraag: ${form.name.trim()} (${form.date})`);
-      formData.append('_replyto', form.email.trim());
-      formData.append('_template', 'table');
-      formData.append('_captcha', 'false');
-      formData.append('_honey', '');
+      formData.append('email', form.email.trim());
+      formData.append('_gotcha', form.website);
       formData.append('Naam', form.name.trim());
-      formData.append('E-mail', form.email.trim());
       formData.append('Telefoon', form.phone.trim() || '-');
       formData.append('Gewenste datum', form.date);
       formData.append('Spellen', selectedNames || '-');
       formData.append('Bericht', form.message.trim() || '-');
 
-      const response = await fetch(`https://formsubmit.co/ajax/${BUSINESS.formSubmitId}`, {
+      const response = await fetch(BUSINESS.formspreeEndpoint, {
         method: 'POST',
         headers: {
           Accept: 'application/json',
@@ -274,7 +271,7 @@ function RequestForm({
       });
 
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok || (payload.success !== true && payload.success !== 'true')) {
+      if (!response.ok || payload.ok === false) {
         throw new Error('Versturen mislukt');
       }
 

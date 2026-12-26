@@ -22,7 +22,7 @@ export const BUSINESS = {
   name: 'XXL Houten Spellen',
   tagline: 'Handgemaakt in Eindhoven',
   slogan: 'Handgemaakte XXL houten spellen huren in Eindhoven',
-  formSubmitId: 'b4b4d0b163b2a9a917fd25f48b83ce82',
+  formspreeEndpoint: 'https://formspree.io/f/meakvzlz',
   email: 'xxlhoutenspellenverhuur@gmail.com',
   phones: [
     { display: '+31 6 20815877', tel: '+31620815877', wa: '31620815877' },
