@@ -180,7 +180,8 @@ function RequestForm({
     website: '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error' | 'timeout'>('idle');
+  const [takingLong, setTakingLong] = useState(false);
 
   const updateField =
     (key: keyof typeof form) =>
@@ -193,6 +194,30 @@ function RequestForm({
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
+
+  const selectedNames = selected
+    .map((id) => FORM_GAME_OPTIONS.find((opt) => opt.id === id)?.name ?? id)
+    .join(', ');
+
+  const fallbackSummary = [
+    `Hoi, ik wil graag spellen aanvragen:`,
+    `Naam: ${form.name.trim()}`,
+    `E-mail: ${form.email.trim()}`,
+    form.phone.trim() ? `Telefoon: ${form.phone.trim()}` : null,
+    `Gewenste datum: ${form.date}`,
+    `Spellen: ${selectedNames || '-'}`,
+    form.message.trim() ? `Bericht: ${form.message.trim()}` : null,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const fallbackMailto = `mailto:${BUSINESS.email}?subject=${encodeURIComponent(
+    `Nieuwe aanvraag: ${form.name.trim()} (${form.date})`
+  )}&body=${encodeURIComponent(fallbackSummary)}`;
+
+  const fallbackWhatsapp = `${whatsappUrl(BUSINESS.phones[0].wa)}?text=${encodeURIComponent(
+    fallbackSummary
+  )}`;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -214,6 +239,11 @@ function RequestForm({
 
     submittingRef.current = true;
     setStatus('sending');
+    setTakingLong(false);
+
+    const controller = new AbortController();
+    const slowTimer = window.setTimeout(() => setTakingLong(true), 4000);
+    const abortTimer = window.setTimeout(() => controller.abort(), 12000);
 
     try {
       if (form.website || Date.now() - startedAt.current < 2500) {
@@ -221,29 +251,26 @@ function RequestForm({
         return;
       }
 
-      const selectedNames = selected
-        .map((id) => FORM_GAME_OPTIONS.find((opt) => opt.id === id)?.name ?? id)
-        .join(', ');
+      const formData = new FormData();
+      formData.append('_subject', `Nieuwe aanvraag: ${form.name.trim()} (${form.date})`);
+      formData.append('_replyto', form.email.trim());
+      formData.append('_template', 'table');
+      formData.append('_captcha', 'false');
+      formData.append('_honey', '');
+      formData.append('Naam', form.name.trim());
+      formData.append('E-mail', form.email.trim());
+      formData.append('Telefoon', form.phone.trim() || '-');
+      formData.append('Gewenste datum', form.date);
+      formData.append('Spellen', selectedNames || '-');
+      formData.append('Bericht', form.message.trim() || '-');
 
       const response = await fetch(`https://formsubmit.co/ajax/${BUSINESS.formSubmitId}`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify({
-          _subject: `Nieuwe aanvraag: ${form.name.trim()} (${form.date})`,
-          _replyto: form.email.trim(),
-          _template: 'table',
-          _captcha: 'false',
-          _honey: '',
-          Naam: form.name.trim(),
-          'E-mail': form.email.trim(),
-          Telefoon: form.phone.trim() || '-',
-          'Gewenste datum': form.date,
-          Spellen: selectedNames || '-',
-          Bericht: form.message.trim() || '-',
-        }),
+        body: formData,
+        signal: controller.signal,
       });
 
       const payload = await response.json().catch(() => ({}));
@@ -252,9 +279,16 @@ function RequestForm({
       }
 
       setStatus('done');
-    } catch {
-      setStatus('error');
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setStatus('timeout');
+      } else {
+        setStatus('error');
+      }
     } finally {
+      window.clearTimeout(slowTimer);
+      window.clearTimeout(abortTimer);
+      setTakingLong(false);
       submittingRef.current = false;
     }
   }
@@ -390,10 +424,36 @@ function RequestForm({
         </label>
       </div>
 
-      {status === 'error' && (
-        <p role="alert" className="mt-5 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-          Versturen is niet gelukt. Je gegevens staan nog ingevuld, probeer het opnieuw of mail ons.
-        </p>
+      {(status === 'error' || status === 'timeout') && (
+        <div role="alert" className="mt-5 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+          <p className="font-semibold">
+            {status === 'timeout'
+              ? 'De mailserver reageert te traag. Je aanvraag is nog niet verzonden.'
+              : 'Versturen via het formulier is niet gelukt.'}
+          </p>
+          <p className="mt-1 text-foreground">
+            Je gegevens staan nog ingevuld. Probeer het opnieuw of stuur ze direct met één klik via
+            WhatsApp of e-mail:
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a
+              href={fallbackWhatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground transition hover:brightness-110"
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              Stuur via WhatsApp
+            </a>
+            <a
+              href={fallbackMailto}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-card px-3.5 py-2 text-xs font-bold text-foreground transition hover:bg-secondary"
+            >
+              <Mail className="h-4 w-4" aria-hidden="true" />
+              Open in e-mail
+            </a>
+          </div>
+        </div>
       )}
 
       <button
@@ -404,6 +464,12 @@ function RequestForm({
         {status === 'sending' && <Loader2 className="h-5 w-5 animate-spin" />}
         {status === 'sending' ? 'Bezig met versturen…' : 'Aanvraag versturen'}
       </button>
+
+      {status === 'sending' && takingLong && (
+        <p role="status" className="mt-2.5 text-sm text-muted-foreground">
+          Even geduld nog — de mailserver doet er iets langer over dan normaal…
+        </p>
+      )}
 
       <p className="mt-4 text-xs text-muted-foreground">
         Een aanvraag is nog geen reservering, we bevestigen de beschikbaarheid persoonlijk.{' '}
