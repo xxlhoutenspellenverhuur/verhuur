@@ -58,7 +58,10 @@ function SitePhoto({
     <img
       src={photo.src}
       alt={photo.alt}
+      width={photo.width}
+      height={photo.height}
       loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={eager ? 'high' : undefined}
       decoding="async"
       className={`object-cover ${className}`}
     />
@@ -604,7 +607,7 @@ export default function App() {
   useEffect(() => {
     document.title = isPrivacyView
       ? 'Privacybeleid | XXL Houten Spellen'
-      : 'XXL Houten Spellen Huren in Eindhoven | XXL Houten Spellen';
+      : 'XXL Houten & Oud Hollandse Spellen Huren | Eindhoven & Brabant';
 
     const currentUrl = window.location.origin + window.location.pathname;
     let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
@@ -666,13 +669,13 @@ export default function App() {
           />
           <div className="absolute inset-0 bg-hero-overlay" />
           <div className="relative mx-auto w-full max-w-6xl px-5 pb-14 pt-32 md:pb-20">
-            <p className="eyebrow text-wood-light">{BUSINESS.name} · Eindhoven</p>
+            <p className="eyebrow text-wood-light">{BUSINESS.name} · Eindhoven &amp; Brabant</p>
             <h1 className="mt-4 max-w-3xl text-4xl font-extrabold leading-[1.02] sm:text-5xl md:text-7xl">
               {BUSINESS.slogan}
             </h1>
             <p className="mt-6 max-w-xl text-lg opacity-90 md:text-xl">
-              Wij verhuren XXL houten spellen voor jullie vermaak. Alle spellen hebben we zelf
-              gemaakt en zijn per stuk of als pakket te huur.
+              Grote spellen huren voor een feest, borrel of op locatie in Eindhoven en Brabant? Wij
+              verhuren vier handgemaakte XXL houten spellen, los of als compleet pakket.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a
@@ -695,11 +698,11 @@ export default function App() {
         {/* Onze spellen */}
         <section id="spellen" className="mx-auto max-w-5xl px-5 py-16 md:py-24">
           <h2 className="text-3xl font-extrabold md:text-4xl">
-            XXL houten spellen huren in Eindhoven
+            Grote &amp; oud-Hollandse spellen huren
           </h2>
           <p className="mt-3 max-w-2xl text-muted-foreground">
-            Prijzen zijn per dag, plus een borg. Je haalt de spellen op in Eindhoven voor een feest,
-            borrel of evenement.
+            Huur onze grote houten spellen per dag (plus borg) voor een feest of evenement op
+            locatie in Eindhoven en heel Brabant.
           </p>
 
           <div className="mt-10 divide-y divide-border border-y">
@@ -775,7 +778,7 @@ export default function App() {
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-2 md:py-24">
             <SitePhoto
               photo={PHOTOS.story}
-              className="aspect-[4/3] h-full w-full rounded-md"
+              className="mx-auto aspect-[3/4] w-full max-w-md rounded-md"
             />
             <div>
               <p className="eyebrow text-accent">Over ons</p>
@@ -861,21 +864,32 @@ export default function App() {
           <div className="mx-auto max-w-5xl px-5 py-16 md:py-20">
             <p className="eyebrow text-accent">Veelgestelde vragen</p>
             <h2 className="mt-3 text-3xl font-extrabold md:text-4xl">
-              XXL houten spellen verhuur Eindhoven
+              Grote &amp; oud-Hollandse spellen verhuur Eindhoven en Brabant
             </h2>
             <dl className="mt-8 divide-y divide-border border-y border-border">
               <div className="py-6">
                 <dt className="font-display text-xl font-bold">
-                  Waar kan ik XXL houten spellen huren en ophalen in Eindhoven?
+                  Waar kan ik XXL houten en oud-Hollandse spellen huren in Eindhoven en Brabant?
                 </dt>
                 <dd className="mt-2 text-secondary-foreground">
-                  Je haalt de handgemaakte XXL houten spellen op in Eindhoven (omgeving
-                  bedrijventerrein De Hurk). Bij verhuur vragen we een borg.
+                  Je haalt de handgemaakte grote houten en oud-Hollandse spellen op in Eindhoven
+                  (omgeving bedrijventerrein De Hurk), centraal in Noord-Brabant. Bij verhuur
+                  vragen we een borg.
                 </dd>
               </div>
               <div className="py-6">
                 <dt className="font-display text-xl font-bold">
-                  Wat kost het om XXL houten spellen te huren in Eindhoven?
+                  Zijn de grote spellen geschikt voor een feest of op locatie?
+                </dt>
+                <dd className="mt-2 text-secondary-foreground">
+                  Ja! Onze grote houten spellen zijn makkelijk mee te nemen en staan binnen enkele
+                  minuten klaar op elke locatie — ideaal voor een verjaardag, tuinfeest, bruiloft,
+                  bedrijfsborrel of familiedag in Brabant.
+                </dd>
+              </div>
+              <div className="py-6">
+                <dt className="font-display text-xl font-bold">
+                  Wat kost het om grote houten spellen te huren?
                 </dt>
                 <dd className="mt-2 text-secondary-foreground">
                   Losse spellen huur je vanaf €12,50 per dag (XXL Jenga, houten knikkerdoolhof en
@@ -885,12 +899,13 @@ export default function App() {
               </div>
               <div className="py-6">
                 <dt className="font-display text-xl font-bold">
-                  Hoe reserveer ik spellen bij XXL Houten Spellen Eindhoven?
+                  Hoe reserveer ik spellen voor één dag of een weekend?
                 </dt>
                 <dd className="mt-2 text-secondary-foreground">
-                  Vul het aanvraagformulier op de website in met je gewenste datum en spellen, of
-                  neem contact op via WhatsApp of e-mail (xxlhoutenspellenverhuur@gmail.com). We
-                  bevestigen de beschikbaarheid persoonlijk.
+                  Kies in de kalender op de website je ophaal- en terugbrengdag (voor één dag, een
+                  weekend of meerdere dagen; bij meerdere dagen is de prijs op aanvraag), of mail
+                  naar xxlhoutenspellenverhuur@gmail.com. We bevestigen de beschikbaarheid
+                  persoonlijk.
                 </dd>
               </div>
             </dl>

@@ -1,6 +1,8 @@
 export interface PhotoAsset {
   src: string | null;
   alt: string;
+  width?: number;
+  height?: number;
 }
 
 export interface GameItem {
@@ -21,7 +23,7 @@ export interface PhoneContact {
 export const BUSINESS = {
   name: 'XXL Houten Spellen',
   tagline: 'Handgemaakt in Eindhoven',
-  slogan: 'Handgemaakte XXL houten spellen huren in Eindhoven',
+  slogan: 'Grote XXL houten & oud-Hollandse spellen huren',
   formspreeEndpoint: 'https://formspree.io/f/meakvzlz',
   email: 'xxlhoutenspellenverhuur@gmail.com',
   phones: [
@@ -33,20 +35,28 @@ export const BUSINESS = {
 
 export const PHOTOS: Record<'hero' | 'story' | 'jengaAction' | 'zenuwAction', PhotoAsset> = {
   hero: {
-    src: './images/doolhof_2.jpeg',
-    alt: 'Vrienden spelen samen met het XXL houten knikkerdoolhof',
+    src: './images/doolhof_2.webp',
+    alt: 'Vrienden spelen samen met het XXL houten knikkerdoolhof op locatie',
+    width: 1440,
+    height: 959,
   },
   story: {
-    src: './images/doolhof_1.png',
-    alt: 'Twee spelers kantelen samen het houten knikkerdoolhof',
+    src: './images/eric-timo.webp',
+    alt: 'Eric en Timo, de makers achter XXL Houten Spellen in Eindhoven',
+    width: 960,
+    height: 1280,
   },
   jengaAction: {
-    src: './images/jenga_2.png',
-    alt: 'Vrienden kijken gespannen naar de XXL Jenga-toren',
+    src: './images/jenga_2.webp',
+    alt: 'Vrienden kijken gespannen naar de grote XXL Jenga-toren op een feest',
+    width: 518,
+    height: 603,
   },
   zenuwAction: {
-    src: './images/zenuwspiraal_2.jpeg',
-    alt: 'Een speler beweegt de ring voorzichtig langs de zenuwspiraal',
+    src: './images/zenuwspiraal_2.webp',
+    alt: 'Een speler beweegt de ring voorzichtig langs de grote zenuwspiraal',
+    width: 667,
+    height: 1000,
   },
 };
 
@@ -59,8 +69,10 @@ export const GAMES: GameItem[] = [
       'Bouw de toren steeds hoger, haal er voorzichtig een blok uit en probeer hem overeind te houden. Wie haalt de volgende zet zonder dat de toren omvalt?',
     detail: 'Torenhoogte tijdens het spelen: ongeveer 70 tot 150 cm',
     photo: {
-      src: './images/jenga_1.png',
+      src: './images/jenga_1.webp',
       alt: 'Speler trekt voorzichtig een blok uit de XXL Jenga-toren',
+      width: 445,
+      height: 607,
     },
   },
   {
@@ -70,8 +82,10 @@ export const GAMES: GameItem[] = [
     description:
       'Heb jij een vaste hand en stalen zenuwen? Beweeg de ring van het ene uiteinde naar het andere zonder de bel te laten afgaan.',
     photo: {
-      src: './images/zenuwspiraal_1.png',
-      alt: 'Speler concentreert zich op de handgemaakte zenuwspiraal',
+      src: './images/zenuwspiraal_1.webp',
+      alt: 'Speler concentreert zich op de handgemaakte grote zenuwspiraal',
+      width: 450,
+      height: 603,
     },
   },
   {
@@ -81,8 +95,10 @@ export const GAMES: GameItem[] = [
     description:
       'Navigeer de knikker door het houten doolhof en probeer de juiste route naar de finish te vinden.',
     photo: {
-      src: './images/doolhof_1.png',
-      alt: 'Het XXL houten knikkerdoolhof wordt door twee spelers vastgehouden',
+      src: './images/doolhof_1.webp',
+      alt: 'Het grote houten knikkerdoolhof wordt door twee spelers vastgehouden',
+      width: 815,
+      height: 602,
     },
   },
   {
@@ -92,8 +108,10 @@ export const GAMES: GameItem[] = [
     description:
       'Richt, gooi en scoor! Daag elkaar uit met dit toegankelijke werpspel. Het spel bestaat uit twee houten platen.',
     photo: {
-      src: null,
-      alt: 'Pittenzak gooien met twee houten platen',
+      src: './images/pittenzak.webp',
+      alt: 'Handgemaakt houten bord met groene en gele pittenzakjes voor Pittenzak gooien',
+      width: 1000,
+      height: 750,
     },
   },
 ];
